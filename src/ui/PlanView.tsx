@@ -1,13 +1,22 @@
 import { useDeferredValue, useMemo, useState } from 'react'
-import { parseProfile, type Profile } from '../data/profile'
+import type { Profile } from '../data/profile'
+import type { Session } from '../data/store'
 import { balanceInTodaysDollars, checkPlan, flowInTodaysDollars, project, sustainableSpending, type Assumptions, type CashItem, type PlanInputs, type YearRow } from '../engine'
+import { Backup, History } from './Backup'
 import { Chart } from './Chart'
 import { EditingContext, NumberField, TextField, useEditing } from './fields'
 import { money } from './format'
 import { STEPS, stepApplies } from './steps'
 import { YearTable } from './YearTable'
 
-export function PlanView({ restore, startOver }: { restore: (profile: Profile) => void; startOver: () => void }) {
+interface PlanViewProps {
+  /** Null for the sample household. */
+  session: Session | null
+  restore: (profile: Profile) => void
+  startOver: () => void
+}
+
+export function PlanView({ session, restore, startOver }: PlanViewProps) {
   const editing = useEditing()
   const { profile } = editing
   const [today, setToday] = useState(true)
@@ -31,6 +40,7 @@ export function PlanView({ restore, startOver }: { restore: (profile: Profile) =
           ))}
           <details><summary>Other income and costs</summary><div className="section"><Items /></div></details>
           <details><summary>Assumptions</summary><div className="section"><AssumptionFields /></div></details>
+          {session?.store.history && <History history={session.store.history} householdId={session.householdId} restore={restore} />}
           <details><summary>Back up or start over</summary><div className="section"><Backup profile={profile} restore={restore} startOver={startOver} /></div></details>
         </aside>
         {ready && <YearSection plan={profile.plan} today={today} />}
@@ -169,47 +179,6 @@ function AssumptionFields() {
         Save any income left over each year
       </label>
       <p className="hint">When this is off, leftover income counts as spent. The table shows how much that is.</p>
-    </>
-  )
-}
-
-function Backup({ profile, restore, startOver }: { profile: Profile; restore: (profile: Profile) => void; startOver: () => void }) {
-  const [text, setText] = useState('')
-  const [message, setMessage] = useState('')
-  const [sure, setSure] = useState(false)
-  const copy = async () => {
-    const backup = JSON.stringify(profile)
-    try {
-      await navigator.clipboard.writeText(backup)
-      setMessage('Copied. Paste it into a file you keep somewhere private.')
-    } catch {
-      setText(backup)
-      setMessage('Copying was blocked, so the backup is in the box below. Select it and copy it.')
-    }
-  }
-  const load = () => {
-    try {
-      restore(parseProfile(JSON.parse(text)))
-      setText('')
-      setMessage('Plan restored. Undo brings back the one before it.')
-    } catch (error) {
-      setMessage(error instanceof SyntaxError ? 'That is not a complete backup. Paste the whole text.' : (error as Error).message)
-    }
-  }
-  return (
-    <>
-      <button type="button" onClick={copy}>Copy a backup</button>
-      <div className="field">
-        <label htmlFor="backup">Paste a backup to restore it</label>
-        <textarea id="backup" rows={3} value={text} onChange={(e) => setText(e.target.value)} />
-      </div>
-      <button type="button" disabled={!text.trim()} onClick={load}>Restore</button>
-      {message && <p role="status" className="hint">{message}</p>}
-      <div className="actions">
-        {sure
-          ? <><button type="button" onClick={startOver}>Yes, clear my answers</button><button type="button" onClick={() => setSure(false)}>Keep them</button></>
-          : <button type="button" onClick={() => setSure(true)}>Start over</button>}
-      </div>
     </>
   )
 }

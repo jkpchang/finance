@@ -13,7 +13,11 @@ npm test
 npm run build    # dist/index.html, one self-contained file
 ```
 
-Run locally, a plan is saved in your browser. Opened as a claude.ai page, it is saved in that person's private storage.
+Where a plan is saved depends on how the app is opened:
+
+- **With a Supabase project:** in that database, behind a sign-in. See [docs/supabase.md](docs/supabase.md).
+- **As a claude.ai page:** in that person's private storage.
+- **Otherwise:** in your browser.
 
 ## How it is put together
 
@@ -21,15 +25,16 @@ Run locally, a plan is saved in your browser. Opened as a claude.ai page, it is 
 | --- | --- |
 | `src/engine` | The projection. Plain functions with no screens or storage: `project(plan)` returns one row per year. |
 | `src/data` | What a household has answered (`profile.ts`) and where that is kept (`store.ts`). Every read and write names a household. |
-| `src/ui` | Setup questions, plan editor, chart and table. |
-| `tests` | Cases worked by hand, plus checks that every dollar is accounted for each year. |
+| `src/ui` | Sign-in, setup questions, plan editor, chart and table. |
+| `supabase` | Database tables, access rules and the functions that save plans. |
+| `tests` | Cases worked by hand, plus checks that every dollar is accounted for each year and that households cannot reach each other's data. |
 
 Places to extend:
 
 - **Scenarios:** change a copy of `PlanInputs` and call `project` again. `items` takes any extra income or cost, such as a car.
 - **Roth conversions:** a conversion is a withdrawal from a traditional account, so it belongs in `settle` in `project.ts`, where tax is worked out.
 - **Account syncing:** a plan can hold any number of accounts. A sync needs a server and would update `balance` and `costBasis`.
-- **More customers:** implement `ProfileStore` against a server database.
+- **Changing the database:** add a file to `supabase/migrations`; never edit one that has been run. `npm test` applies them all to an in-memory Postgres.
 
 ## Figures
 

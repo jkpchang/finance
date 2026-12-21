@@ -1,9 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Profile } from '../data/profile'
+import { Restore } from './Backup'
 import { EditingContext, useEditing } from './fields'
 import { STEPS, stepApplies } from './steps'
 
-export function Setup({ replace, showSample }: { replace: (change: (draft: Profile) => void) => void; showSample: () => void }) {
+interface SetupProps {
+  replace: (change: (draft: Profile) => void) => void
+  restore: (profile: Profile) => void
+  showSample: () => void
+}
+
+export function Setup({ replace, restore, showSample }: SetupProps) {
   const editing = useEditing()
   const { profile } = editing
   const [showMissing, setShowMissing] = useState(false)
@@ -55,10 +62,16 @@ export function Setup({ replace, showSample }: { replace: (change: (draft: Profi
         </div>
       </form>
       {position === 0 && (
-        <p className="aside">
-          {steps.length} short steps. Never enter account numbers or passwords.{' '}
-          <button type="button" className="link" onClick={showSample}>Look around with a made-up household first</button>
-        </p>
+        <>
+          <p className="aside">
+            {steps.length} short steps. Never enter account numbers or passwords.{' '}
+            <button type="button" className="link" onClick={showSample}>Look around with a made-up household first</button>
+          </p>
+          <details>
+            <summary>I have a backup of my plan</summary>
+            <div className="section"><Restore restore={restore} /></div>
+          </details>
+        </>
       )}
     </main>
   )

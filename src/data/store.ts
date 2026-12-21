@@ -1,4 +1,5 @@
 import { parseProfile, type Profile } from './profile'
+import { openSupabaseSession, supabase } from './supabase'
 
 /**
  * Where profiles are kept. Every read and write names a household, so a server-backed store
@@ -8,12 +9,28 @@ export interface ProfileStore {
   /** Shown to the person, to say where their data lives. */
   place: string
   load(householdId: string): Promise<Profile | null>
-  save(profile: Profile): Promise<void>
+  /** `checkpoint` keeps the plan being replaced as its own entry, in stores that have a history. */
+  save(profile: Profile, checkpoint: boolean): Promise<void>
+  history?: {
+    /** Newest first. */
+    list(householdId: string): Promise<Version[]>
+    load(householdId: string, id: number): Promise<Profile>
+  }
 }
+
+export interface Version {
+  id: number
+  savedAt: Date
+}
+
+/** The stored plan was changed somewhere else since this one was opened, so it was not replaced. */
+export class ConflictError extends Error {}
 
 export interface Session {
   householdId: string
   store: ProfileStore
+  /** Present when the person signed in to this app. */
+  account?: { email: string; signOut(): Promise<void> }
 }
 
 /** The parts of the claude.ai page API used here. */
@@ -66,7 +83,8 @@ const hostedStore = (db: HostDatabase): ProfileStore => {
   }
 }
 
-export async function openSession(): Promise<Session> {
+/** Null means the person has to sign in first. */
+export async function openSession(): Promise<Session | null> {
   const host = window.claude
   if (host?.use) {
     const [db, user] = await Promise.all([(host as Host).use('db'), (host as Host).use('user')])
@@ -74,6 +92,7 @@ export async function openSession(): Promise<Session> {
     if (!db || !id) throw new Error('Your saved plan could not be reached.')
     return { householdId: id, store: hostedStore(db) }
   }
+  if (supabase) return openSupabaseSession(supabase)
   return { householdId: 'local', store: browserStore }
 }
 

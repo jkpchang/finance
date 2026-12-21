@@ -1,0 +1,11 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "finance",
+  // Only settings that differ from Supabase's defaults. They apply to a local copy started with
+  // `npx supabase start`; the live project's settings are listed in docs/supabase.md.
+  "api": { "auto_expose_new_tables": false },
+  "auth": {
+    "site_url": "http://localhost:5173",
+    "minimum_password_length": 12
+  }
+}
