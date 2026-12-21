@@ -1,0 +1,5 @@
+node_modules
+dist
+.env*
+# Personal plan backups never belong in this public repository.
+*.plan.json
